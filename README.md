@@ -23,6 +23,8 @@ This plugin turns provider choice into a list in Settings:
   the outcome in a tooltip;
 - **a switch for the bad day** — "Unregister" hands control back to DSH's own
   providers in one click, deleting nothing.
+- **a proxy** — search and page-fetch requests can leave through an `http://`,
+  `https://` or `socks5://` proxy, for networks where a provider is blocked.
 
 ## What it does
 
@@ -36,6 +38,13 @@ applies to the next request. Errors split into two classes: an expired key, a ra
 limit or a provider failure hands over to the next entry, while an invalid request
 (`WEB_INVALID_URL`, `WEB_INVALID_REQUEST`) is returned to the caller as is — a mistake
 in the arguments must not be masked by another provider's answer.
+
+The proxy switch and URL are read on every call too. When the proxy is on, every
+provider request (search and page fetch, self-test included) goes through the
+`undici` dispatcher built for that URL; `socks5h://` is accepted and treated as
+`socks5://` (the target hostname is passed to the proxy). An empty URL means a direct
+connection. A broken hand-edited proxy URL fails the request with a named error
+rather than silently connecting directly.
 
 ## Supported providers
 
@@ -83,6 +92,8 @@ editing, the button reads "Save …".
         enabled: true
         useSearch: true
         useFetch: true
+    useProxy: false
+    proxyUrl: socks5://127.0.0.1:1080
 ```
 
 For the aggregator to be used, `web.searchProvider` and `web.fetchProvider` must name

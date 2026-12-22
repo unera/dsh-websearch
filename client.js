@@ -43,6 +43,10 @@ var en = {
   "page.activeOther": "Current provider: ",
   "page.activeNone": "none",
   "page.useForSearch": "Use for search and page fetch",
+  "proxy.use": "Use a proxy",
+  "proxy.placeholder": "http://127.0.0.1:3128 or socks5://127.0.0.1:1080",
+  "proxy.save": "Save proxy",
+  "proxy.help": "Search and page-fetch requests go through this proxy. Leave the URL empty to connect directly.",
   "form.type": "Provider",
   "form.typeNone": "set a type",
   "form.typeLocked": "The provider type cannot be changed \u2014 add a new entry instead",
@@ -84,6 +88,8 @@ var en = {
   "error.moveOutOfRange": "Nothing to move it past",
   "error.unknownAction": 'The host does not know the action "{0}"',
   "error.failed": "The deployment rejected the change: {0}",
+  "error.proxyInvalid": "The proxy address is not valid: use http://, https:// or socks5://",
+  "error.proxyUrlRequired": "Enter the proxy URL to enable the proxy",
   "caps.off": "off",
   "caps.searchOnly": "search only",
   "caps.searchFetch": "search and fetch",
@@ -106,6 +112,10 @@ var ru = {
   "page.activeOther": "\u0422\u0435\u043A\u0443\u0449\u0438\u0439 \u043F\u0440\u043E\u0432\u0430\u0439\u0434\u0435\u0440: ",
   "page.activeNone": "\u043D\u0435\u0442",
   "page.useForSearch": "\u0418\u0441\u043F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u0442\u044C \u0434\u043B\u044F \u043F\u043E\u0438\u0441\u043A\u0430 \u0438 \u0437\u0430\u0433\u0440\u0443\u0437\u043A\u0438 \u0441\u0442\u0440\u0430\u043D\u0438\u0446",
+  "proxy.use": "\u0418\u0441\u043F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u0442\u044C \u043F\u0440\u043E\u043A\u0441\u0438",
+  "proxy.placeholder": "http://127.0.0.1:3128 \u0438\u043B\u0438 socks5://127.0.0.1:1080",
+  "proxy.save": "\u0421\u043E\u0445\u0440\u0430\u043D\u0438\u0442\u044C \u043F\u0440\u043E\u043A\u0441\u0438",
+  "proxy.help": "\u0417\u0430\u043F\u0440\u043E\u0441\u044B \u043F\u043E\u0438\u0441\u043A\u0430 \u0438 \u0437\u0430\u0433\u0440\u0443\u0437\u043A\u0438 \u0441\u0442\u0440\u0430\u043D\u0438\u0446 \u0438\u0434\u0443\u0442 \u0447\u0435\u0440\u0435\u0437 \u044D\u0442\u043E\u0442 \u043F\u0440\u043E\u043A\u0441\u0438. \u041F\u0443\u0441\u0442\u043E\u0439 \u0430\u0434\u0440\u0435\u0441 \u2014 \u043F\u043E\u0434\u043A\u043B\u044E\u0447\u0430\u0442\u044C\u0441\u044F \u043D\u0430\u043F\u0440\u044F\u043C\u0443\u044E.",
   "form.type": "\u041F\u0440\u043E\u0432\u0430\u0439\u0434\u0435\u0440",
   "form.typeNone": "\u0443\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u0442\u0435 \u0442\u0438\u043F",
   "form.typeLocked": "\u0422\u0438\u043F \u043F\u0440\u043E\u0432\u0430\u0439\u0434\u0435\u0440\u0430 \u043D\u0435\u043B\u044C\u0437\u044F \u0438\u0437\u043C\u0435\u043D\u0438\u0442\u044C \u2014 \u0434\u043E\u0431\u0430\u0432\u044C\u0442\u0435 \u043D\u043E\u0432\u0443\u044E \u0437\u0430\u043F\u0438\u0441\u044C",
@@ -147,6 +157,8 @@ var ru = {
   "error.moveOutOfRange": "\u0414\u0430\u043B\u044C\u0448\u0435 \u0434\u0432\u0438\u0433\u0430\u0442\u044C \u043D\u0435\u043A\u0443\u0434\u0430",
   "error.unknownAction": "\u0425\u043E\u0441\u0442 \u043D\u0435 \u0437\u043D\u0430\u0435\u0442 \u0434\u0435\u0439\u0441\u0442\u0432\u0438\u0435 \xAB{0}\xBB",
   "error.failed": "\u0420\u0430\u0437\u0432\u0451\u0440\u0442\u044B\u0432\u0430\u043D\u0438\u0435 \u043E\u0442\u043A\u043B\u043E\u043D\u0438\u043B\u043E \u0438\u0437\u043C\u0435\u043D\u0435\u043D\u0438\u0435: {0}",
+  "error.proxyInvalid": "\u041D\u0435\u043A\u043E\u0440\u0440\u0435\u043A\u0442\u043D\u044B\u0439 \u0430\u0434\u0440\u0435\u0441 \u043F\u0440\u043E\u043A\u0441\u0438: \u043D\u0443\u0436\u0435\u043D http://, https:// \u0438\u043B\u0438 socks5://",
+  "error.proxyUrlRequired": "\u0423\u043A\u0430\u0436\u0438\u0442\u0435 \u0430\u0434\u0440\u0435\u0441 \u043F\u0440\u043E\u043A\u0441\u0438, \u0447\u0442\u043E\u0431\u044B \u0435\u0433\u043E \u0432\u043A\u043B\u044E\u0447\u0438\u0442\u044C",
   "caps.off": "\u043E\u0442\u043A\u043B\u044E\u0447\u0435\u043D\u043E",
   "caps.searchOnly": "\u0442\u043E\u043B\u044C\u043A\u043E \u043F\u043E\u0438\u0441\u043A",
   "caps.searchFetch": "\u043F\u043E\u0438\u0441\u043A \u0438 \u0441\u043A\u0430\u0447\u0438\u0432\u0430\u043D\u0438\u0435",
@@ -169,6 +181,10 @@ var zh = {
   "page.activeOther": "\u5F53\u524D\u751F\u6548\u7684\u641C\u7D22\u63D0\u4F9B\u65B9\uFF1A",
   "page.activeNone": "\u65E0",
   "page.useForSearch": "\u7528\u4E8E\u641C\u7D22\u548C\u6293\u53D6\u7F51\u9875",
+  "proxy.use": "\u4F7F\u7528\u4EE3\u7406",
+  "proxy.placeholder": "http://127.0.0.1:3128 \u6216 socks5://127.0.0.1:1080",
+  "proxy.save": "\u4FDD\u5B58\u4EE3\u7406",
+  "proxy.help": "\u641C\u7D22\u548C\u6293\u53D6\u7F51\u9875\u7684\u8BF7\u6C42\u90FD\u7ECF\u6B64\u4EE3\u7406\u53D1\u9001\u3002\u5730\u5740\u7559\u7A7A\u5219\u76F4\u63A5\u8FDE\u63A5\u3002",
   "form.type": "\u63D0\u4F9B\u65B9",
   "form.typeNone": "\u8BF7\u9009\u62E9\u7C7B\u578B",
   "form.typeLocked": "\u63D0\u4F9B\u65B9\u7C7B\u578B\u4E0D\u53EF\u4FEE\u6539 \u2014 \u8BF7\u65B0\u589E\u4E00\u6761\u8BB0\u5F55",
@@ -210,6 +226,8 @@ var zh = {
   "error.moveOutOfRange": "\u65E0\u6CD5\u7EE7\u7EED\u79FB\u52A8",
   "error.unknownAction": "\u5BBF\u4E3B\u4E0D\u8BA4\u8BC6\u64CD\u4F5C\u201C{0}\u201D",
   "error.failed": "\u90E8\u7F72\u62D2\u7EDD\u4E86\u8BE5\u66F4\u6539\uFF1A{0}",
+  "error.proxyInvalid": "\u4EE3\u7406\u5730\u5740\u65E0\u6548\uFF1A\u8BF7\u4F7F\u7528 http://\u3001https:// \u6216 socks5://",
+  "error.proxyUrlRequired": "\u542F\u7528\u4EE3\u7406\u9700\u8981\u586B\u5199\u4EE3\u7406\u5730\u5740",
   "caps.off": "\u5DF2\u5173\u95ED",
   "caps.searchOnly": "\u4EC5\u641C\u7D22",
   "caps.searchFetch": "\u641C\u7D22\u4E0E\u6293\u53D6",
@@ -419,9 +437,16 @@ function WebSearchPageInner(props) {
   const [error, setError] = (0, import_react.useState)(null);
   const [loading, setLoading] = (0, import_react.useState)(true);
   const [active, setActive] = (0, import_react.useState)("");
+  const [proxyDraft, setProxyDraft] = (0, import_react.useState)({ useProxy: false, proxyUrl: "" });
   const apply2 = (payload) => {
     if (Array.isArray(payload?.providers)) setProviders(payload.providers);
     if (typeof payload?.searchProvider === "string") setActive(payload.searchProvider);
+    if (typeof payload?.useProxy === "boolean" || typeof payload?.proxyUrl === "string") {
+      setProxyDraft({
+        useProxy: payload.useProxy === true,
+        proxyUrl: typeof payload.proxyUrl === "string" ? payload.proxyUrl : ""
+      });
+    }
   };
   const run = async (work) => {
     setBusy(true);
@@ -483,6 +508,14 @@ function WebSearchPageInner(props) {
     };
     run(() => call("/providers", editing ? { action: "save", index: selected, draft: body } : { action: "add", draft: { ...body, type: formType } })).then(reset);
   };
+  const saveProxy = () => {
+    run(() => call("/providers", {
+      action: "proxy",
+      useProxy: proxyDraft.useProxy === true,
+      proxyUrl: proxyDraft.proxyUrl.trim()
+    }));
+  };
+  const canSaveProxy = !busy && (!proxyDraft.useProxy || proxyDraft.proxyUrl.trim() !== "");
   const testLine = (labelKey, part) => {
     if (part === void 0) return void 0;
     if (part.skipped === true) return `${t(labelKey)}: ${t("test.skipped")}`;
@@ -537,6 +570,8 @@ function WebSearchPageInner(props) {
     else if (failure.code === "index-out-of-range") text = withParam("error.indexOutOfRange");
     else if (failure.code === "move-out-of-range") text = withParam("error.moveOutOfRange");
     else if (failure.code === "unknown-action") text = withParam("error.unknownAction", failure.params?.action);
+    else if (failure.code === "proxy-invalid") text = withParam("error.proxyInvalid");
+    else if (failure.code === "proxy-url-required") text = withParam("error.proxyUrlRequired");
     if (text !== void 0) return text;
     return withParam("error.failed", failure.text) ?? failure.text;
   };
@@ -625,6 +660,38 @@ function WebSearchPageInner(props) {
           (0, import_jsx_runtime.jsx)("p", { style: styles.helpText, children: t("help.registration") })
         ]
       }) })
+    ] }),
+    (0, import_jsx_runtime.jsxs)("div", { className: "dws-card", children: [
+      // Proxy: both search and page retrieval requests leave through it when on.
+      (0, import_jsx_runtime.jsxs)("div", { className: "dws-actions", children: [
+        (0, import_jsx_runtime.jsxs)("label", { style: styles.enabled, children: [
+          (0, import_jsx_runtime.jsx)("input", {
+            type: "checkbox",
+            checked: proxyDraft.useProxy === true,
+            disabled: busy,
+            onChange: (e) => setProxyDraft({ ...proxyDraft, useProxy: e.target.checked })
+          }),
+          ` ${t("proxy.use")}`
+        ] }),
+        (0, import_jsx_runtime.jsx)("input", {
+          className: "dws-field",
+          style: { flex: "1 1 220px", minWidth: 0 },
+          type: "text",
+          value: proxyDraft.proxyUrl,
+          placeholder: t("proxy.placeholder"),
+          spellCheck: false,
+          autoComplete: "off",
+          disabled: busy,
+          onChange: (e) => setProxyDraft({ ...proxyDraft, proxyUrl: e.target.value })
+        }),
+        (0, import_jsx_runtime.jsx)("button", {
+          className: "dws-button",
+          disabled: !canSaveProxy,
+          onClick: saveProxy,
+          children: t("proxy.save")
+        })
+      ] }),
+      (0, import_jsx_runtime.jsx)("p", { style: styles.helpText, children: t("proxy.help") })
     ] }),
     (0, import_jsx_runtime.jsxs)("div", { className: "dws-card", children: [
       // Row 1: provider type, description and the secret side by side. Until a type

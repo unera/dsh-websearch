@@ -93,7 +93,123 @@ const ProviderConfigSchema = z.object({
 
 export const Config = z.object({
   providers: z.array(ProviderConfigSchema).default([]).volatile(),
+  /** Send the provider requests through a proxy instead of connecting directly. */
+  useProxy: z.boolean().default(false).volatile(),
+  /** Proxy URL: http://, https:// or socks5:// (with optional user:password). */
+  proxyUrl: z.string().default('').volatile(),
 })
+
+/**
+ * Schemes the proxy transport speaks. `socks5h` is folded into `socks5` below:
+ * undici hands the target hostname to the SOCKS5 proxy, so it already resolves
+ * the name remotely.
+ */
+const PROXY_SCHEMES = new Set(['http:', 'https:', 'socks:', 'socks5:', 'socks5h:'])
+
+/**
+ * Validate one proxy URL and return it in a form the transport accepts.
+ * @param value - The proxy URL as the settings page or the config holds it.
+ * @returns An empty string when no proxy is set, otherwise the normalized URL.
+ * @throws An error with code `proxy-invalid` when the value cannot be used.
+ */
+export function normalizeProxyUrl(value) {
+  const raw = String(value ?? '').trim()
+  if (raw === '') return ''
+  let parsed
+  try {
+    parsed = new URL(raw)
+  } catch {
+    throw Object.assign(new Error(`not a URL: ${raw}`), { code: 'proxy-invalid' })
+  }
+  if (!PROXY_SCHEMES.has(parsed.protocol)) {
+    throw Object.assign(
+      new Error(`unsupported proxy scheme ${parsed.protocol} — use http://, https:// or socks5://`),
+      { code: 'proxy-invalid' },
+    )
+  }
+  if (parsed.hostname === '') {
+    throw Object.assign(new Error(`the proxy URL has no host: ${raw}`), { code: 'proxy-invalid' })
+  }
+  if (parsed.protocol === 'socks5h:') parsed.protocol = 'socks5:'
+  return parsed.href
+}
+
+/** The one proxy transport in use; a settings change replaces it. */
+let activeProxy = { url: '', fetchFn: null }
+
+/** Drop the cached transport, closing its agent. Mostly a test seam. */
+export function resetProxyTransport() {
+  const agent = activeProxy.fetchFn?.agent
+  activeProxy = { url: '', fetchFn: null }
+  if (agent && typeof agent.destroy === 'function') {
+    try {
+      const result = agent.destroy()
+      if (result && typeof result.catch === 'function') result.catch(() => {})
+    } catch { /* already gone */ }
+  }
+}
+
+/**
+ * Build (and cache) a fetch function that sends every request through one proxy.
+ *
+ * The transport is undici's own: its `fetch` and `ProxyAgent` always belong to
+ * the same version, while handing a userland agent to Node's global `fetch`
+ * would couple the plugin to the internal undici build of the running Node.
+ *
+ * @param proxyUrl - Proxy URL, already validated by {@link normalizeProxyUrl}.
+ * @param options.loadUndici - Transport module loader, replaceable in tests.
+ * @returns A fetch-compatible function carrying its `agent` for cleanup.
+ */
+export function proxyFetchFor(proxyUrl, { loadUndici = () => import('undici') } = {}) {
+  const url = normalizeProxyUrl(proxyUrl)
+  if (url === '') throw new TypeError('proxy URL is empty')
+  if (activeProxy.url === url && activeProxy.fetchFn !== null) return activeProxy.fetchFn
+  resetProxyTransport()
+  let loading = null
+  const fetchFn = async (input, init = {}) => {
+    if (loading === null) {
+      loading = (async () => {
+        const mod = await loadUndici()
+        if (typeof mod?.ProxyAgent !== 'function' || typeof mod?.fetch !== 'function') {
+          throw new WebError('the proxy transport is unavailable: the undici package is not installed', 'WEB_PROVIDER_ERROR')
+        }
+        const agent = new mod.ProxyAgent(url)
+        fetchFn.agent = agent
+        return { mod, agent }
+      })()
+    }
+    const { mod, agent } = await loading
+    return mod.fetch(input, { ...init, dispatcher: agent })
+  }
+  fetchFn.agent = null
+  activeProxy = { url, fetchFn }
+  return fetchFn
+}
+
+/**
+ * Transport options for {@link createProvider}, from the stored proxy settings.
+ * @param proxy - `{ useProxy, proxyUrl }` as the settings hold them.
+ * @param options.loadUndici - Transport module loader, replaceable in tests.
+ * @returns `{ fetchFn }`, or `undefined` when the proxy is off (use plain fetch).
+ */
+export function transportForProxy(proxy, options = {}) {
+  if (proxy?.useProxy !== true) return undefined
+  const raw = String(proxy?.proxyUrl ?? '').trim()
+  if (raw === '') return undefined
+  let url
+  try {
+    url = normalizeProxyUrl(raw)
+  } catch (error) {
+    // A broken hand-edited value must not silently send traffic direct: every
+    // request fails with a message naming the proxy instead.
+    return {
+      fetchFn: async () => {
+        throw new WebError(`web proxy is misconfigured: ${String(error?.message ?? error)}`, 'WEB_PROVIDER_ERROR')
+      },
+    }
+  }
+  return { fetchFn: proxyFetchFor(url, options) }
+}
 
 export function normalizeProviderId(value) {
   const id = String(value ?? '')
@@ -1612,6 +1728,15 @@ export function createProviderHandler(settings, credentials = null) {
     return Array.isArray(value?.providers) ? value.providers.map(provider => ({ ...provider })) : []
   }
   const write = providers => settings.update(SETTINGS_NAMESPACE, { providers })
+  /** The proxy fields as the settings document holds them. */
+  const readProxy = () => {
+    const descriptor = settings.describe().find(entry => String(entry.ns) === SETTINGS_NAMESPACE)
+    const value = descriptor?.value
+    return {
+      useProxy: value?.useProxy === true,
+      proxyUrl: typeof value?.proxyUrl === 'string' ? value.proxyUrl : '',
+    }
+  }
   /** Whether a credential reference already holds a value. */
   const keyConfigured = async ref => {
     if (String(ref) === '') return false
@@ -1697,6 +1822,7 @@ export function createProviderHandler(settings, credentials = null) {
           reason: runtimeState.reason,
           step: runtimeState.step,
           secretsMoved: runtimeState.secretsMoved,
+          ...readProxy(),
         })
       }
       if (request.method !== 'POST') return json(response, 405, { error: 'method not allowed' })
@@ -1705,7 +1831,22 @@ export function createProviderHandler(settings, credentials = null) {
       const providers = read()
       const action = String(body.action ?? '')
 
-      if (action === 'add') {
+      if (action === 'proxy') {
+        // The proxy URL may carry credentials, so it is stored as the user typed
+        // it (normalized for the transport) and never echoed beyond this page.
+        const useProxy = body.useProxy === true
+        const rawUrl = String(body.proxyUrl ?? '').trim()
+        if (useProxy && rawUrl === '') {
+          return json(response, 400, { error: 'a proxy URL is required to enable the proxy', code: 'proxy-url-required' })
+        }
+        let proxyUrl = ''
+        try {
+          proxyUrl = normalizeProxyUrl(rawUrl)
+        } catch (error) {
+          return json(response, 400, { error: String(error?.message ?? error), code: 'proxy-invalid' })
+        }
+        await settings.update(SETTINGS_NAMESPACE, { useProxy, proxyUrl })
+      } else if (action === 'add') {
         const draft = body.draft ?? {}
         const type = String(draft.type ?? 'exa')
         if (!PROVIDER_TYPES.includes(type)) {
@@ -1787,7 +1928,7 @@ export function createProviderHandler(settings, credentials = null) {
           id: provider.id,
           type,
           credentialRef: provider.credentialRef || makeCredentialRef(type, provider.id ?? ''),
-        }, credentialsOf())
+        }, credentialsOf(), transportForProxy(readProxy()))
         const runOne = async work => {
           const controller = new AbortController()
           const timer = setTimeout(() => controller.abort(), TEST_TIMEOUT_MS)
@@ -1845,7 +1986,7 @@ export function createProviderHandler(settings, credentials = null) {
         return json(response, 400, { error: `unknown action ${JSON.stringify(action)}`, code: 'unknown-action', params: { action } })
       }
 
-      if (action !== 'select') await write(providers)
+      if (action !== 'select' && action !== 'proxy') await write(providers)
       const after = read()
       const view = []
       for (const [index, provider] of after.entries()) {
@@ -1856,6 +1997,7 @@ export function createProviderHandler(settings, credentials = null) {
         providers: view,
         searchProvider: selectedSearchProvider(),
         providerId: SEARCH_PROVIDER_ID,
+        ...readProxy(),
       })
     } catch (error) {
       // `code` lets the page show a translated message instead of server English.
@@ -1905,6 +2047,10 @@ export function apply(ctx, config = {}) {
       }
     })
   const fallbackConfigs = normalizeConfigs(config.providers)
+  const fallbackProxy = {
+    useProxy: config.useProxy === true,
+    proxyUrl: typeof config.proxyUrl === 'string' ? config.proxyUrl : '',
+  }
   // The provider API rides the host's authenticated /api channel. A bare prefix on
   // the web server answers the whole internet, and this page edits API keys.
   ctx.inject(['settings', 'connection'], scoped => {
@@ -1960,15 +2106,26 @@ export function apply(ctx, config = {}) {
       /** The current provider objects, in list order, freshly built for this call. */
       const liveProviders = () => {
         let configs = fallbackConfigs
+        let proxy = fallbackProxy
         const settingsService = settings()
         if (typeof settingsService?.describe === 'function') {
           const descriptor = settingsService.describe().find(entry => String(entry.ns) === SETTINGS_NAMESPACE)
-          const stored = descriptor?.value?.providers
+          const value = descriptor?.value
+          const stored = value?.providers
           if (Array.isArray(stored)) configs = normalizeConfigs(stored)
+          if (value !== undefined) {
+            proxy = {
+              useProxy: value.useProxy === true,
+              proxyUrl: typeof value.proxyUrl === 'string' ? value.proxyUrl : '',
+            }
+          }
         }
+        // Read per call like the provider list: changing the proxy in Settings
+        // takes effect on the next search instead of at the next restart.
+        const transport = transportForProxy(proxy)
         return configs
           .filter(provider => provider.enabled !== false)
-          .map(provider => countProvider(createProvider(provider, credentials())))
+          .map(provider => countProvider(createProvider(provider, credentials(), transport)))
       }
       runtimeState.step = 'services resolved'
       let dispose

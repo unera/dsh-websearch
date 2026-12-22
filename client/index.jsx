@@ -271,10 +271,17 @@ function WebSearchPageInner(props) {
   const [error, setError] = useState(null)
   const [loading, setLoading] = useState(true)
   const [active, setActive] = useState('')
+  const [proxyDraft, setProxyDraft] = useState({ useProxy: false, proxyUrl: '' })
 
   const apply = payload => {
     if (Array.isArray(payload?.providers)) setProviders(payload.providers)
     if (typeof payload?.searchProvider === 'string') setActive(payload.searchProvider)
+    if (typeof payload?.useProxy === 'boolean' || typeof payload?.proxyUrl === 'string') {
+      setProxyDraft({
+        useProxy: payload.useProxy === true,
+        proxyUrl: typeof payload.proxyUrl === 'string' ? payload.proxyUrl : '',
+      })
+    }
   }
 
   const run = async (work) => {
@@ -351,6 +358,16 @@ function WebSearchPageInner(props) {
       .then(reset)
   }
 
+  const saveProxy = () => {
+    run(() => call('/providers', {
+      action: 'proxy',
+      useProxy: proxyDraft.useProxy === true,
+      proxyUrl: proxyDraft.proxyUrl.trim(),
+    }))
+  }
+
+  const canSaveProxy = !busy && (!proxyDraft.useProxy || proxyDraft.proxyUrl.trim() !== '')
+
   /** One line describing a half of the self-test. */
   const testLine = (labelKey, part) => {
     if (part === undefined) return undefined
@@ -423,6 +440,8 @@ function WebSearchPageInner(props) {
     else if (failure.code === 'index-out-of-range') text = withParam('error.indexOutOfRange')
     else if (failure.code === 'move-out-of-range') text = withParam('error.moveOutOfRange')
     else if (failure.code === 'unknown-action') text = withParam('error.unknownAction', failure.params?.action)
+    else if (failure.code === 'proxy-invalid') text = withParam('error.proxyInvalid')
+    else if (failure.code === 'proxy-url-required') text = withParam('error.proxyUrlRequired')
     if (text !== undefined) return text
     return withParam('error.failed', failure.text) ?? failure.text
   }
@@ -522,6 +541,32 @@ function WebSearchPageInner(props) {
           jsx('p', { style: styles.helpText, children: t('help.registration') }),
         ],
       }) }),
+    ] }),
+
+    jsxs('div', { className: 'dws-card', children: [
+      // Proxy: both search and page retrieval requests leave through it when on.
+      jsxs('div', { className: 'dws-actions', children: [
+        jsxs('label', { style: styles.enabled, children: [
+          jsx('input', {
+            type: 'checkbox',
+            checked: proxyDraft.useProxy === true,
+            disabled: busy,
+            onChange: e => setProxyDraft({ ...proxyDraft, useProxy: e.target.checked }),
+          }),
+          ` ${t('proxy.use')}`,
+        ] }),
+        jsx('input', {
+          className: 'dws-field',
+          style: { flex: '1 1 220px', minWidth: 0 },
+          type: 'text', value: proxyDraft.proxyUrl,
+          placeholder: t('proxy.placeholder'), spellCheck: false, autoComplete: 'off', disabled: busy,
+          onChange: e => setProxyDraft({ ...proxyDraft, proxyUrl: e.target.value }),
+        }),
+        jsx('button', {
+          className: 'dws-button', disabled: !canSaveProxy, onClick: saveProxy, children: t('proxy.save'),
+        }),
+      ] }),
+      jsx('p', { style: styles.helpText, children: t('proxy.help') }),
     ] }),
 
     jsxs('div', { className: 'dws-card', children: [
